@@ -1,149 +1,88 @@
-# Project Completion & Delivery Report
-## Enhanced Local RAG-Powered Sepsis Clinical Treatment Recommender
+# Project Completion & Technical Summary
+## Local RAG-Powered Sepsis Clinical Treatment Recommender
 
 **Project Title:** Local RAG-Powered Sepsis Clinical Decision Support (CDS) Assistant  
-**Author / Candidate:** Clinical Informatics & Machine Learning Engineering  
-**Submission Date:** November 2026  
-**Repository Directory:** `c:\Users\BME SKILLS LAB\Downloads\UF_project`  
-**Live Application Launcher:** `python run_app.py` (serves at `http://localhost:8000`)  
+**Repository:** [https://github.com/emmakowu3579-ui/AI_passport_Sepsis_CDS](https://github.com/emmakowu3579-ui/AI_passport_Sepsis_CDS)  
+**Architecture & Code Guide:** [`docs/CODE_ARCHITECTURE.md`](docs/CODE_ARCHITECTURE.md)  
+**Full Technical Report:** [`Sepsis_CDS_Technical_Report.docx`](Sepsis_CDS_Technical_Report.docx)  
+**Live Application Launcher:** `python run_app.py` (serves `app/` at `http://localhost:8000`)  
 **Automated Benchmark Suite:** `python scripts/run_benchmarks.py`  
 
 ---
 
 ### Executive Summary
 
-This report documents the completed implementation of the **Local RAG-Powered Sepsis Clinical Treatment Recommender** proposed in the project specifications. The system is designed as a **privacy-preserving, zero-data-leakage point-of-care Clinical Decision Support (CDS) assistant** that translates complex ICU vital signs and laboratory telemetry into evidence-grounded sepsis resuscitation and antimicrobial prescribing guidance.
+This report summarizes the completed implementation of the **Local RAG-Powered Sepsis Clinical Treatment Recommender**, a browser-based, local-first Clinical Decision Support (CDS) prototype combining deterministic organ scoring and safety rules with hybrid guideline retrieval, calibrated 6-hour sepsis forecasting, and optional local Ollama synthesis.
 
-The delivered platform integrates three foundational clinical knowledge standards:
-1. **Surviving Sepsis Campaign (SSC) 2021 International Guidelines** (1-Hour & 3-Hour Resuscitation Bundles, fluid resuscitation, MAP targets $\ge 65\text{ mmHg}$, and vasopressor titration).
-2. **Sepsis-3 International Consensus Definitions** (Singer et al., *JAMA* — defining acute organ dysfunction via $\Delta\text{SOFA} \ge 2$).
-3. **Curated 5-Drug Renal & Hepatic Antimicrobial Dosing Protocols** (FDA prescribing information and ASHP/IDSA guidelines for *Vancomycin*, *Piperacillin-Tazobactam*, *Cefepime*, *Meropenem*, and *Gentamicin*).
+The platform integrates three clinical knowledge foundations across `165` indexed guideline passages (`app/data/knowledge_index.json`):
+1. **Surviving Sepsis Campaign (SSC) 2021 International Guidelines** (`PMC8486643` XML — 1-Hour Bundle, `>= 65 mmHg` MAP target, fluid resuscitation, vasopressor escalation).
+2. **Sepsis-3 International Consensus Definitions** (`PMC4968574` XML — SOFA organ dysfunction & septic shock criteria).
+3. **5-Drug Renal, Hepatic & Hemodynamic Safety Protocols** (openFDA labels & ASHP/IDSA monitoring guidance for *Vancomycin*, *Piperacillin-Tazobactam*, *Cefepime*, *Meropenem*, and *Gentamicin*).
 
-The entire system runs **100% locally on the client workstation** with **0 bytes of patient data transmitted externally**, fulfilling strict HIPAA and institutional data governance requirements.
+All clinical scoring, safety gating, vector retrieval, and neural forecasting run **100% locally in the client browser** with **0 bytes of patient data uploaded externally**. *(Research and educational prototype evaluated on de-identified PhysioNet data; not cleared for clinical use.)*
 
 ---
 
-### Key Milestone Deliverables vs. Proposal Roadmap
+### Milestone Deliverables vs. Proposal Roadmap
 
-| Proposal Milestone | Target Scope | Implementation Status | Evidence / Artifact |
+| Proposal Milestone | Target Scope | Status | Evidence / Artifact |
 | :--- | :--- | :---: | :--- |
-| **Milestone 1:** Guideline Knowledge Base & PhysioNet Cohort | Parse SSC 2021 guidelines, Sepsis-3, and 5-drug dosing into ~150–200 structured chunks. Extract 20–25 archetypal patients from PhysioNet 2019 dataset. | **COMPLETED** | • `data/curated/knowledge_index.json` (165 chunks, 384-d normalized vector index)<br>• `data/curated/physionet_cohort.json` (25 patients across 4 clinical archetypes) |
-| **Milestone 2:** Client-Side Engine & Hybrid Safety Rules | Deterministic SOFA sub-score calculation, MAP/lactate thresholds, and renal/hepatic contraindication rules in $< 10\text{ ms}$. | **COMPLETED** | • `app/js/sofaEngine.js` ($< 1\text{ ms}$)<br>• `app/js/contraindications.js` ($< 1\text{ ms}$) |
-| **Milestone 3:** Bedside UI & "What-If" Workspace | Hourly `ICULOS` timeline scrubber, sparklines, crystalloid bolus slider ($30\text{ mL/kg}$), vasopressor titration, and verifiable citation pills. | **COMPLETED** | • `app/index.html` & `app/css/styles.css`<br>• Real-time "What-If" simulator with dynamic volume overload & MAP response modeling |
-| **Milestone 4:** Clinical Validation & Benchmarking | Benchmark retrieval precision, contraindication recall, and engine latency across all 25 patient trajectories. | **COMPLETED** | • `scripts/run_benchmarks.py`<br>• Interactive in-app Benchmark View auditing 1,313 ICU hours |
-| **Milestone 5:** Tier 1 Predictive Early Warning (`5-Fold PLE-ResNet`) & Partner Cohort Integration | Deliver causal 6-hour sepsis risk forecasting, Platt probability calibration, ablation risk drivers, and full-cohort z-score de-standardization for partner trajectories. | **COMPLETED** | • `notebooks/kaggle-sepsis-predictive-model.ipynb` & `app/data/predictive_model.json`<br>• `app/js/predictiveModel.js` + `app/data/scaler.json` + `app/data/colleague_cohort.json` (24 windows)<br>• `tests/test_predictive_parity.py` (4 parity tests; 20 unit/integration tests total)<br>• Updated 8-step guided tour (`app/js/tourGuide.js`) |
+| **Milestone 1:** Guideline KB & Cohort | Parse SSC-2021, Sepsis-3 & 5-drug dosing into ~150–200 chunks; curate 20–25 PhysioNet 2019 stays | **COMPLETED** | • `app/data/knowledge_index.json` (`165` chunks, 384-d unit vectors)<br>• `app/data/physionet_cohort.json` (`25` patients across `6/6/6/7` archetypes) |
+| **Milestone 2:** Client Clinical & Safety Engines | Deterministic 5-organ SOFA, Sepsis-3 rules & 8 renal/hepatic/volume safety gates (`< 10 ms`) | **COMPLETED** | • `app/js/sofaEngine.js` (5 organs; no GCS/urine)<br>• `app/js/contraindications.js` (8 rules) |
+| **Milestone 3:** 4-Stage UI & What-If Simulator | Hourly scrubber, trajectory charts, fluid/norepinephrine/vasopressin simulator & citation inspector | **COMPLETED** | • `app/index.html`, `app/css/styles.css`, `app/js/whatIfSimulator.js`, `app/js/clinicalCharts.js`, `app/js/markdownRenderer.js` |
+| **Milestone 4:** Hybrid Verification & Benchmarking | Audit retrieval Precision@3, Contraindication Recall & latency across all 1,313 ICU hours | **COMPLETED** | • `app/js/benchmarkSuite.js` + `scripts/run_benchmarks.py` |
+| **Milestone 5:** Tier 1 Predictive Warning, Partner Cohort & Local AI Copilot | Causal 6h `5-Fold PLE-ResNet` + Platt calibration + ablation drivers; `24`-stay partner cohort; Ollama `/api/ollama/` SBAR & `Ask Clinical AI` | **COMPLETED** | • `app/js/predictiveModel.js` + `app/data/predictive_model.json` (`1.45 MB`)<br>• `app/data/scaler.json` + `app/data/colleague_cohort.json` (`24` windows)<br>• `app/js/vectorSearch.js` + `app/js/llmSynthesis.js`<br>• `tests/` (`21` unit, contract & Node parity tests) |
 
 ---
 
-### Architectural Innovation: Dual Framework Deployment
-
-In response to hardware constraints across institutional bedside workstations, the system implements a **Dual-Framework Architecture**:
+### Dual Synthesis & Retrieval Architecture
 
 ```
-                       ┌──────────────────────────────────────────────┐
-                       │   Bedside Dashboard & What-If Workspace      │
-                       └──────────────────────┬───────────────────────┘
-                                              │
-                      ┌───────────────────────▼────────────────────────┐
-                      │ Deterministic Clinical & Retrieval Core (<2ms) │
-                      │  • Sepsis-3 SOFA Sub-score Math (CV, Renal...) │
-                      │  • 5-Drug Renal/Hepatic Contraindication Rules │
-                      │  • Pre-computed 384-d Vector Similarity        │
-                      └───────────────────────┬────────────────────────┘
-                                              │
-                   ┌──────────────────────────┴──────────────────────────┐
-                   ▼                                                     ▼
-     ┌───────────────────────────┐                         ┌───────────────────────────┐
-     │  Framework 1: WebGPU Mode │                         │  Framework 2: CPU-First   │
-     │   (@mlc-ai/web-llm)       │                         │   (No WebGPU Required)    │
-     │  • Qwen2.5-1.5B-Instruct  │                         ├───────────────────────────┤
-     │  • Llama-3.2-1B-Instruct  │                         │ 2A: Instant Extractive    │
-     │  • In-browser Web Worker  │                         │     RAG Composer (< 5 ms) │
-     │  • IndexedDB caching      │                         │ 2B: Local CPU LLM         │
-     └───────────────────────────┘                         │     (Ollama 127.0.0.1)    │
-                                                           └───────────────────────────┘
+                       ┌────────────────────────────────────────────────────────┐
+                       │   4-Page Browser Workstation (Page 1 -> Page 4)        │
+                       └───────────────────────────┬────────────────────────────┘
+                                                   │
+                       ┌───────────────────────────▼────────────────────────────┐
+                       │ Deterministic & Hybrid Retrieval Core                  │
+                       │  • 5-Organ SOFA + 8-Rule Safety Gates (Zero LLM Math)  │
+                       │  • Client-Side 384-d Query Vectors (0.00000 JS Parity) │
+                       │  • Bedside: 0.65×cos + 0.35×tag | Copilot: BM25+cos+tag│
+                       └───────────────────────────┬────────────────────────────┘
+                                                   │
+                    ┌──────────────────────────────┴──────────────────────────────┐
+                    ▼                                                             ▼
+      ┌───────────────────────────────────┐                         ┌────────────────────────────────────┐
+      │ Standard CDS (Default / Fallback) │                         │ Local AI Hybrid (Ollama)           │
+      │ • Green DETERMINISTIC banner      │                         │ • Purple HYBRID SBAR+RULE banner   │
+      │ • Fixed SSC-2021 rules & 5-drug   │                         │ • Local /api/ollama/ proxy or      │
+      │   dosing matrix (< 2 ms)          │                         │   loopback 127.0.0.1:11434         │
+      │ • WebGPU mode safely falls back   │                         │ • Ask Clinical AI streaming Q&A    │
+      └───────────────────────────────────┘                         └────────────────────────────────────┘
 ```
-
-1. **Framework 1 (WebGPU Enabled):** Runs client-side WebLLM in modern browsers with dedicated GPU access.
-2. **Framework 2 (No-WebGPU / CPU Environments):**
-   - **Mode 2A (Instant Extractive RAG — Default):** Synthesizes a structured bedside consultation note in **$< 5\text{ ms}$** with $100\%$ verifiable citation links (`[SSC-2021-...]`, `[DOSE-...]`), zero hallucination risk, and 0 MB model download.
-   - **Mode 2B (Localhost CPU LLM):** Connects to native `localhost:11434` (Ollama) for offline CPU inference.
 
 ---
 
-### Quantitative Clinical Audit & Benchmark Results
+### Quantitative Audit & Honest Archetype Notes (`25` Patients, `1,313` Hours)
 
-The system was evaluated using an automated audit suite across all **25 curated PhysioNet ICU trajectories**, encompassing **1,313 consecutive patient-hours**:
-
-```
-===========================================================================
-  AUTOMATED 25-PATIENT COHORT BENCHMARK & CLINICAL VERIFICATION SUITE
-===========================================================================
- Total Patients Evaluated         : 25
- Total Hourly ICU Records Audited : 1,313
- Deterministic SOFA Pass Rate     : 100.0% (Verified mathematically)
- Overall Retrieval Precision@3    : 99.5% (Target >= 92%)
- Overall Contraindication Recall  : 100.0% (Target 100% - Zero Missed AKI/Toxicity)
- Mean Engine Latency per Record   : 0.083 ms (Sub-millisecond)
- Outbound Network Traffic         : 0 Bytes (100% Local / HIPAA Compliant)
-===========================================================================
-```
-
-#### Breakdown by Clinical Cohort Archetype:
-1. **Septic Shock Cohort (6 patients, e.g., `p000203`, `p000265`):**
-   - Correctly triggered immediate 1-Hour bundle alerts ($30\text{ mL/kg}$ crystalloids, norepinephrine initiation, repeat lactate) in $100\%$ of hypotensive and hyperlactatemic hours.
-2. **Pre-Sepsis Transition Cohort (6 patients, e.g., `p000011`, `p000015`, `p000028`):**
-   - Dynamically detected the exact hour of Sepsis-3 onset ($\Delta\text{SOFA} \ge 2$), transitioning recommendations from observational screening to acute bundle resuscitation.
-3. **Acute Kidney Injury (AKI) Dysfunction Cohort (6 patients, e.g., `p000007`, `p000019`):**
-   - **$100\%$ Contraindication Recall:** Instantly flagged high-risk combinations (Vancomycin + Pip-Tazo nephrotoxic synergy), enforced Cefepime neurotoxicity renal dose reductions, and blocked Gentamicin.
-4. **Non-Sepsis SIRS Controls (7 patients, e.g., `p000001`, `p000003`):**
-   - Correctly classified patients with abnormal vitals but no acute organ failure as SIRS/Non-Sepsis ($\text{SOFA} < 2$), avoiding unwarranted antimicrobial exposure.
+- **Internal Validation Audit (`scripts/run_benchmarks.py` & `app/js/benchmarkSuite.js`):**
+  - **Contraindication Recall:** `100.0%` (zero missed renal or cefepime/gentamicin hazard alerts).
+  - **Hybrid Retrieval Precision@3:** `100.0%` (CLI Python) / `98.8%` (Chrome V8 in-browser audit).
+  - **Retrieval Latency:** `0.31 ms` per hour in Chrome V8 (`10.3–11.6 ms` Python scalar audit).
+- **Important Clinical Prototype Caveats:**
+  - **Partial SOFA & Control Specificity:** Because PhysioNet cohort trajectories lack `GCS` and urine output and score respiratory SOFA from `SpO2/FiO2` against `PaO2/FiO2` cutoffs without baseline $\Delta\text{SOFA}$, **61.7% of Non-Sepsis SIRS Control hours** still cross absolute `SOFA >= 2` (`13.0%` excluding the respiratory proxy), even though `0.0%` carry `SepsisLabel = 1`. Benchmark precision/recall checks verify rule consistency rather than clinician-graded correctness.
+- **Tier 1 Predictive Model Held-Out Test (`N = 600` patients, `23,629` hours, `5-Fold PLE-ResNet`):**
+  - `0.8227` hourly AUROC (`0.7931` L2 LogReg), `0.8269` patient-level AUROC, `0.092` hourly AUPRC (`4.3x` random lift), `0.4527` patient AUPRC, `0.5322` PhysioNet Utility, `0.0202` Brier, `0.0014` ECE; Watchlist (`>= 2.92%`) captures `50/54` sepsis stays pre-onset; Critical (`>= 6.98%`) operates at `4.79 FP/100h` (`0.9511` specificity) and `0.9231` specificity / `0.3731` PPV / `0.4630` sensitivity under `2-of-3h` sustained confirmation.
 
 ---
 
-#### Tier 1 Predictive Early Warning Validation (`5-Fold PLE-ResNet`, Held-Out `N = 600` Patients):
-Alongside the 25 curated trajectory audit, the causal 6-hour predictive forecaster (`3,998` total patients / `155,406` ICU hours: `2,798` train, `600` val, `600` held-out test) achieved the following held-out metrics (`app/data/predictive_model.json`):
-* **Discrimination & Utility:** `0.8227` hourly AUROC (`0.7931` LogReg baseline), `0.8269` patient-level AUROC, `0.4527` patient AUPRC, `0.5322` PhysioNet Utility Score.
-* **Calibration Integrity:** Validation-fitted Platt scaling (`a = 0.495428`, `b = -2.313451`) yielding `0.0202` Brier score and `0.0014` Expected Calibration Error (ECE).
-* **Two-Tier Bedside Alarm Discipline:**
-  * **Watchlist (`>= 2.92%`):** Flags `50/54` sepsis patients within the 24-hour pre-onset window for heightened clinical surveillance.
-  * **Critical Action (`>= 6.98%`):** Achieves `0.9511` hourly specificity (`4.79 FP / 100h`, `0.3340` sensitivity, `13.5h` median lead time; `30/54` caught in 24h) and **`0.9231` specificity / `0.3731` PPV / `0.4630` sensitivity** under **2-of-3-hour sustained confirmation**.
+### Verification Instructions (`21` Automated Tests)
 
-### Instructions for Supervisor Evaluation
-
-#### Step 1: Launch the Interactive Web Dashboard
-Open a terminal in the project directory and run:
-```bash
-python run_app.py
-```
-* The local server starts and automatically launches your browser to `http://localhost:8000`.
-* **Features to Test:**
-  1. *Patient Selector:* Switch between Septic Shock, Pre-Sepsis Transition, AKI, and SIRS patients.
-  2. *Timeline Scrubber:* Scrub through hourly ICU stays (`Hour 1` $\rightarrow$ `Hour N`) to observe dynamic SOFA recalculation and stale-lab indicators ($>6\text{ hours}$).
-  3. *"What-If" Resuscitation Workspace:* Adjust the crystalloid bolus ($0\text{–}40\text{ mL/kg}$) and norepinephrine titration sliders to view real-time MAP predictions and volume overload warnings.
-  4. *Safety Contraindication Cards:* Check *Cefepime* or *Gentamicin* in an AKI patient (e.g., `p000203` or `p000007`) to observe instant black-box neurotoxicity and acute tubular necrosis warnings.
-  5. *Citation Inspector:* Click any `[SSC-2021-...]` or `[DOSE-...]` pill in the recommendation note to view the verbatim medical literature and evidence grade.
-
-#### Step 2: Run the Automated CLI Benchmark
-```bash
-python scripts/run_benchmarks.py
-```
-* Audits all 1,313 ICU hours in $< 1\text{ second}$ and prints the per-patient precision and recall matrix.
-
----
-
-#### Step 3: Verify Neural Parity, JS Syntax & Server Health (20 Automated Tests)
-Verify zero-divergence parity (`< 1e-4`) between Python training math and the client-side `SepsisPredictiveEngine` (`app/js/predictiveModel.js`), plus SOFA rules, partner cohort (`24` windows + `scaler.json`), and HTTP serving:
-```bash
-node --check app/js/predictiveModel.js
-node --check app/js/tourGuide.js
-python -m unittest discover -s tests -v
-python scripts/test_server.py
-```
-In the browser dashboard, click **Interactive Tour** for the 8-step walkthrough covering both SOFA scoring and **Tier 1 6-Hour Predictive Early Warning** (`#predictiveRiskCard`), or select any of the `24` clinical partner windows to inspect bedside **ICU Progress Notes** and **Scaler Bridge** de-standardization on Page 3.
-
-### Conclusion & Recommendation
-
-The project fulfills all engineering, algorithmic, and clinical requirements outlined in the initial proposal. The system demonstrates that **client-side local RAG paired with deterministic physiological calculation layers provides sub-millisecond responsiveness, eliminates AI arithmetic hallucinations, guarantees 100% drug contraindication recall, and preserves patient privacy**.
-
-The codebase, curated knowledge base, benchmark suite, and web application are complete, fully validated, and ready for formal evaluation and supervisory sign-off.
+1. **Launch Web Workstation:** `python run_app.py` (open `http://localhost:8000`, log in via `Demo / Evaluator`, explore Pages 1–4, click `Partner / Colleague Note` on Page 4 for any `P0000##` cohort stay, or launch the 8-step `Tour`).
+2. **Run Full Automated Tests & CI Parity Suite:**
+   ```bash
+   node --check app/js/predictiveModel.js
+   node --check app/js/vectorSearch.js
+   python -m unittest discover -s tests -v
+   python scripts/test_server.py
+   python scripts/run_benchmarks.py
+   ```

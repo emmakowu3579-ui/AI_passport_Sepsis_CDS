@@ -33,6 +33,15 @@ jobs:
         run: |
           node --check app/js/predictiveModel.js
           node --check app/js/tourGuide.js
+          node --check app/js/vectorSearch.js
+          node --check app/js/llmSynthesis.js
+          node --check app/js/benchmarkSuite.js
+          node --check app/js/sofaEngine.js
+          node --check app/js/contraindications.js
+          node --check app/js/whatIfSimulator.js
+          node --check app/js/authService.js
+          node --check app/js/clinicalCharts.js
+          node --check app/js/markdownRenderer.js
 
       - name: Run Clinical Determinism & Predictive Parity Unit Tests
         run: |

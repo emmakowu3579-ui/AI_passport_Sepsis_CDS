@@ -5,6 +5,7 @@
 
 import { calculateSofaScores, classifySepsisStatus, extractActiveTriggers } from "./sofaEngine.js";
 import { evaluateContraindications } from "./contraindications.js";
+import { buildBedsideQueryText } from "./vectorSearch.js";
 
 export async function runCohortBenchmark(cohortPatients, vectorIndex) {
   const benchmarkStart = performance.now();
@@ -57,8 +58,17 @@ export async function runCohortBenchmark(cohortPatients, vectorIndex) {
         { norepinephrine: 0.1 }
       );
 
-      // 3. Retrieval Precision Test
-      const retrieved = vectorIndex.search(null, activeTriggers, 3);
+      // 3. Retrieval Precision Test (384-d Hybrid Query Vector + Trigger Overlap)
+      const queryText = buildBedsideQueryText(
+        record.vitals,
+        record.labs,
+        sofa,
+        status,
+        [],
+        ["vancomycin", "cefepime", "gentamicin"],
+        { norepinephrine: 0.1 }
+      );
+      const retrieved = vectorIndex.search(queryText, activeTriggers, 3);
       if (retrieved.length > 0) {
         patientRetrievalTests++;
         results.retrievalTests++;

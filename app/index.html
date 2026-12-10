@@ -881,7 +881,7 @@
                       <span>Ready</span>
                     </div>
                     <div class="ai-chat-msg-body">
-                      Ask any bedside question about this patient&apos;s hemodynamics, renal dosing alerts, 6-hour risk drivers, or SSC-2021 guidelines. Queries run lexical retrieval across all 165 guideline chunks and stream from Ollama when online (or fall back to deterministic rule retrieval).
+                      Ask any bedside question about this patient&apos;s hemodynamics, renal dosing alerts, 6-hour risk drivers, or SSC-2021 guidelines. Queries run tri-signal hybrid retrieval (BM25 + 384-d cosine + triggers) across all 165 guideline chunks and stream from Ollama when online (or fall back to deterministic rule retrieval).
                     </div>
                   </div>
                 </div>
@@ -1043,7 +1043,7 @@
           </div>
         </div>
         <p style="font-size:0.92rem; color:var(--text-secondary); line-height:1.55; margin-bottom:14px;">
-          Implements deterministic mathematical scoring across 6 organ systems (Respiration, Coagulation, Liver, Cardiovascular, CNS, and Renal). All calculations execute instantly via certified medical decision rules without non-deterministic LLM arithmetic to guarantee 100% precision and zero arithmetic hallucinations.
+          Implements deterministic mathematical scoring across 5 evaluated ICU organ systems (Respiration S/F proxy, Coagulation, Liver, Cardiovascular, and Renal; CNS/GCS omitted when unavailable in cohort). All calculations execute instantly via certified medical decision rules without non-deterministic LLM arithmetic to guarantee 100% precision and zero arithmetic hallucinations.
         </p>
         <ul style="font-size:0.88rem; color:var(--text-muted); line-height:1.6; padding-left:18px; margin:0;">
           <li>Automated dual-unit normalization (Lactate in mmol/L and mg/dL).</li>
@@ -1085,7 +1085,7 @@
           </div>
         </div>
         <p style="font-size:0.92rem; color:var(--text-secondary); line-height:1.55; margin-bottom:14px;">
-          Active rule-based safety gating guards against toxic combinations before ordering. Continuously checks real-time kidney function (eGFR, serum creatinine, urine output) against empiric antimicrobial regimens (Vancomycin, Piperacillin-Tazobactam, Cefepime, Meropenem, Gentamicin).
+          Active rule-based safety gating guards against toxic combinations before ordering. Continuously checks real-time kidney and oxygenation function (serum creatinine and respiratory SpO2/FiO2 ratios) against empiric antimicrobial regimens (Vancomycin, Piperacillin-Tazobactam, Cefepime, Meropenem, Gentamicin).
         </p>
         <ul style="font-size:0.88rem; color:var(--text-muted); line-height:1.6; padding-left:18px; margin:0;">
           <li><strong>Vancomycin + Pip-Tazo:</strong> Synergistic nephrotoxicity detection.</li>
@@ -1106,12 +1106,12 @@
           </div>
         </div>
         <p style="font-size:0.92rem; color:var(--text-secondary); line-height:1.55; margin-bottom:14px;">
-          Synthesizes structured bedside consultation notes grounded in 48 indexed guideline chunks from the Surviving Sepsis Campaign 2021. Every recommendation is paired with interactive citation pills ([SSC-2021-...], [DOSE-...]) allowing instant auditing of verbatim guideline text, evidence quality, and recommendation strength.
+          Synthesizes structured bedside consultation notes grounded in 165 indexed guideline chunks from the Surviving Sepsis Campaign 2021. Every recommendation is paired with interactive citation pills ([SSC-2021-...], [DOSE-...]) allowing instant auditing of verbatim guideline text, evidence quality, and recommendation strength.
         </p>
         <ul style="font-size:0.88rem; color:var(--text-muted); line-height:1.6; padding-left:18px; margin:0;">
           <li>Verifiable verbatim citation inspection drawer.</li>
           <li>Standardized EHR Consultation Note with one-click export.</li>
-          <li>Multiple local inference modes (Extractive or Local Ollama).</li>
+          <li>Multiple local inference modes (Extractive, Local Ollama, and Ask Clinical AI Copilot).</li>
         </ul>
       </div>
 
@@ -1181,16 +1181,16 @@
         </p>
         <div style="display:flex; flex-direction:column; gap:8px; font-size:0.9rem;">
           <div style="background:var(--bg-inset); padding:10px 14px; border-radius:8px; border-left:4px solid var(--status-critical);">
-            <strong>Septic Shock (4 Patients):</strong> Patients experiencing acute severe refractory hypotension requiring norepinephrine, acute organ failure, and hyperlactatemia.
+            <strong>Septic Shock (6 Patients):</strong> Patients experiencing acute severe refractory hypotension requiring norepinephrine, acute organ failure, and hyperlactatemia.
           </div>
           <div style="background:var(--bg-inset); padding:10px 14px; border-radius:8px; border-left:4px solid var(--status-warning);">
-            <strong>Pre-Sepsis Transition (4 Patients):</strong> Patients admitted in borderline stability with early vital sign derangements progressing into Sepsis-3 criteria during the ICU stay.
+            <strong>Pre-Sepsis Transition (6 Patients):</strong> Patients admitted in borderline stability with early vital sign derangements progressing into Sepsis-3 criteria during the ICU stay.
           </div>
           <div style="background:var(--bg-inset); padding:10px 14px; border-radius:8px; border-left:4px solid #7c3aed;">
-            <strong>Acute Kidney Injury (4 Patients):</strong> Critical patients exhibiting oliguria and rapid creatinine elevations triggering empiric antimicrobial dosage adjustments.
+            <strong>Acute Kidney Injury (6 Patients):</strong> Critical patients exhibiting oliguria and rapid creatinine elevations triggering empiric antimicrobial dosage adjustments.
           </div>
           <div style="background:var(--bg-inset); padding:10px 14px; border-radius:8px; border-left:4px solid var(--status-normal);">
-            <strong>Non-Sepsis SIRS Controls (13 Patients):</strong> Control trajectories with fever or tachycardia secondary to postoperative trauma or cardiac conditions without systemic infection.
+            <strong>Non-Sepsis SIRS Controls (7 Patients):</strong> Control trajectories with fever or tachycardia secondary to postoperative trauma or cardiac conditions without systemic infection.
           </div>
         </div>
       </section>
@@ -1215,7 +1215,7 @@
           </div>
           <div style="display:flex; align-items:flex-start; gap:10px;">
             <i class="bi bi-check-circle-fill" style="color:var(--status-normal); margin-top:2px;"></i>
-            <span><strong>Local Air-Gapped Inference:</strong> Generative consultation synthesis connects exclusively to local loopback endpoints (127.0.0.1:11434 Ollama or WebGPU).</span>
+            <span><strong>Local Air-Gapped Inference:</strong> Generative consultation synthesis connects exclusively to local loopback endpoints (/api/ollama reverse proxy or loopback 127.0.0.1:11434 Ollama).</span>
           </div>
           <div style="display:flex; align-items:flex-start; gap:10px;">
             <i class="bi bi-check-circle-fill" style="color:var(--status-normal); margin-top:2px;"></i>
@@ -1236,7 +1236,7 @@
         <strong>Assistive Decision Support Notice:</strong> This software is designed strictly as an assistive clinical decision support tool for certified intensive care physicians, hospital intensivists, and clinical pharmacists. It does not replace independent clinical judgment, individualized patient assessment, or institutional hospital protocols. In all circumstances, clinical discretion by licensed healthcare personnel supersedes system recommendations.
       </p>
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; font-size:0.84rem; color:var(--text-muted); padding-top:10px; border-top:1px solid var(--border-subtle);">
-        <span><strong>System Version:</strong> v1.2.0-clinical • Sepsis-3 CDS Recommender</span>
+        <span><strong>System Version:</strong> v1.3.0-clinical • Sepsis-3 CDS Recommender</span>
         <span><strong>Regulatory Class:</strong> Non-Autonomous Clinical Decision Support Companion (FDA CDS Draft Guidance Compliant)</span>
       </div>
     </section>
@@ -1281,19 +1281,19 @@
             <p>Target: Deterministic Guidelines</p>
             <code>Target Latency: &lt; 2 ms (In-Memory JS)</code>
             <div class="dev-stat-row">
-              <span>Index: 48 Curated Chunks</span>
-              <span>Math: Cosine Dot-Product</span>
+              <span>Index: 165 Indexed Chunks</span>
+              <span>Math: 384-d Hybrid + BM25</span>
             </div>
           </div>
 
           <div class="dev-mini-card">
             <span class="dev-badge badge-amber">Framework 2B</span>
             <strong>Local CPU/GPU LLM (Ollama)</strong>
-            <p>Target: Loopback 127.0.0.1:11434</p>
-            <code>Model: qwen2.5:1.5b (or llama3.2)</code>
+            <p>Target: /api/ollama or 127.0.0.1</p>
+            <code>Model: qwen2.5:1.5b (RAG + Copilot)</code>
             <div class="dev-stat-row">
               <span>Transport: NDJSON Stream</span>
-              <span>Timeout: 25s Safe Fallback</span>
+              <span>Timeout: 45s SBAR / 60s Chat</span>
             </div>
           </div>
         </div>
@@ -1305,7 +1305,7 @@
         <div class="dev-info-box">
           <div class="dev-spec-item">
             <span class="dev-spec-key">Embedding Model:</span>
-            <span class="dev-spec-val">Sentence-Transformers <code>all-MiniLM-L6-v2</code> (Pre-computed 384-dim dense vectors)</span>
+            <span class="dev-spec-val">Deterministic <code>clinical-semantic-384d-v1</code> (384-dim dense vectors, SHA-256 + MD5 + 15 clinical anchors)</span>
           </div>
           <div class="dev-spec-item">
             <span class="dev-spec-key">Vector Dimensions:</span>
@@ -1313,15 +1313,15 @@
           </div>
           <div class="dev-spec-item">
             <span class="dev-spec-key">Total Knowledge Base:</span>
-            <span class="dev-spec-val">48 chunks (Surviving Sepsis Campaign 2021 + 5-Drug Dosing Matrix)</span>
+            <span class="dev-spec-val">165 chunks (Surviving Sepsis Campaign 2021 full guideline + 5-Drug Dosing Matrix)</span>
           </div>
           <div class="dev-spec-item">
             <span class="dev-spec-key">Similarity Function:</span>
-            <span class="dev-spec-val">Exact normalized cosine dot-product: cos(q, d) = &sum;(q_i &times; d_i)</span>
+            <span class="dev-spec-val">Hybrid SBAR: 0.65&times;cos(q,d) + 0.35&times;TriggerOverlap; Copilot Chat: 0.45&times;BM25 + 0.35&times;cos(q,d) + 0.20&times;TriggerOverlap</span>
           </div>
           <div class="dev-spec-item">
             <span class="dev-spec-key">Top-K Selection:</span>
-            <span class="dev-spec-val">Top 3 candidate chunks prioritized by clinical context triggers</span>
+            <span class="dev-spec-val">Top 4 candidate chunks for SBAR synthesis (Top 5 for Ask Clinical AI Copilot)</span>
           </div>
         </div>
       </section>
@@ -1332,7 +1332,7 @@
         <div class="dev-info-box">
           <div class="dev-spec-item">
             <span class="dev-spec-key">Sepsis-3 SOFA Engine:</span>
-            <span class="dev-spec-val">Deterministic zero-hallucination lookup matrix across 6 organ systems (Singer et al., 2016)</span>
+            <span class="dev-spec-val">Deterministic zero-hallucination lookup matrix across 5 evaluated PhysioNet ICU systems (Singer et al., 2016; CNS/GCS omitted when unavailable)</span>
           </div>
           <div class="dev-spec-item">
             <span class="dev-spec-key">Decay Policy (LOCF):</span>
@@ -1340,11 +1340,11 @@
           </div>
           <div class="dev-spec-item">
             <span class="dev-spec-key">Hemodynamic Fluid Expansion:</span>
-            <span class="dev-spec-val">&Delta;MAP_fluid = volume (mL/kg) &times; 0.28 &times; responsiveness (Max +18 mmHg)</span>
+            <span class="dev-spec-val">&Delta;MAP_fluid = min(14, bolus/30 &times; 10) if MAP &lt; 65 else min(6, bolus/30 &times; 4)</span>
           </div>
           <div class="dev-spec-item">
             <span class="dev-spec-key">Vasopressor MAP Response:</span>
-            <span class="dev-spec-val">&Delta;MAP_pressor = norepinephrine (&mu;g/kg/min) &times; 240 (Max +36 mmHg)</span>
+            <span class="dev-spec-val">&Delta;MAP_pressor = min(35, (norepi / 0.1) &times; 8) + 6 mmHg if vasopressin active (capped 110 mmHg)</span>
           </div>
         </div>
       </section>
@@ -1387,7 +1387,7 @@
   <script type="module">
     import { calculateSofaScores, classifySepsisStatus, extractActiveTriggers } from "./js/sofaEngine.js";
     import { evaluateContraindications } from "./js/contraindications.js";
-    import { LocalVectorIndex } from "./js/vectorSearch.js";
+    import { LocalVectorIndex, buildBedsideQueryText } from "./js/vectorSearch.js";
     import { simulateHemodynamics } from "./js/whatIfSimulator.js";
     import { ClinicalSynthesizer } from "./js/llmSynthesis.js";
     import { runCohortBenchmark } from "./js/benchmarkSuite.js";
@@ -1723,13 +1723,13 @@
       console.group("%c[SEPSIS CDS • ARCHITECTURE & ENGINEERING TELEMETRY]", "color:#00bfa6; font-weight:800; font-size:13px;");
       console.log("%cFramework 1 (In-Browser Neural CDS):%c Llama-3.2-1B-Instruct-q4f16_1-MLC via WebGPU", "font-weight:bold; color:#38bdf8;", "color:#e2e8f0;");
       console.log("%cFramework 2A (Instant Extractive RAG):%c Deterministic SSC-2021 Composer (< 2ms in-memory JS)", "font-weight:bold; color:#00bfa6;", "color:#e2e8f0;");
-      console.log("%cFramework 2B (Local CPU/GPU LLM):%c Loopback Ollama 127.0.0.1:11434 (Qwen2.5-1.5B / Llama3.2)", "font-weight:bold; color:#f59e0b;", "color:#e2e8f0;");
+      console.log("%cFramework 2B (Local CPU/GPU LLM):%c /api/ollama reverse proxy or 127.0.0.1:11434 (Qwen2.5-1.5B / Llama3.2)", "font-weight:bold; color:#f59e0b;", "color:#e2e8f0;");
       console.table([
         { Engine: "Framework 1 (WebGPU)", LatencyTarget: "< 3,000 ms", Precision: "Generative", Grounding: "Indexed Chunks" },
         { Engine: "Framework 2A (Extractive)", LatencyTarget: "< 2 ms", Precision: "100% Deterministic", Grounding: "Direct Consensus Quotes" },
-        { Engine: "Framework 2B (Ollama)", LatencyTarget: "Live Token Streaming", Precision: "RAG Prompt Augmentation", Grounding: "Loopback 127.0.0.1" }
+        { Engine: "Framework 2B (Ollama)", LatencyTarget: "Live Token Streaming", Precision: "RAG + Ask Clinical AI", Grounding: "/api/ollama or 127.0.0.1" }
       ]);
-      console.log("%cVector Search Specs:%c 384-dim dense vectors (all-MiniLM-L6-v2), 48 indexed guideline chunks, Cosine dot-product ranking", "font-weight:bold; color:#a855f7;", "color:#e2e8f0;");
+      console.log("%cVector Search Specs:%c 384-dim dense vectors (clinical-semantic-384d-v1), 165 indexed guideline chunks, Hybrid Cosine+Trigger & BM25 ranking", "font-weight:bold; color:#a855f7;", "color:#e2e8f0;");
       console.log("%cBiostatistics:%c Last-Observation-Carried-Forward (LOCF) 6-hour decay window; Sepsis-3 SOFA delta score deltaSOFA >= 2", "font-weight:bold; color:#ec4899;", "color:#e2e8f0;");
       console.groupEnd();
       alert("Engineering telemetry successfully logged to DevTools Console! Press F12 or open Developer Tools to inspect.");
@@ -2195,7 +2195,11 @@
         norepinephrine: norepi,
         fluidBolusMlKg: fluidBolus
       });
-      const retrievedChunks = vectorIndex ? vectorIndex.search(null, activeTriggers, 4) : [];
+      const bedsideQueryText = buildBedsideQueryText(vitals, labs, sofa, status, alerts, selectedDrugs, {
+        norepinephrine: norepi,
+        fluidBolusMlKg: fluidBolus
+      });
+      const retrievedChunks = vectorIndex ? vectorIndex.search(bedsideQueryText, activeTriggers, 4) : [];
 
       lastRenderedSnapshot = {
         patientId: activePatient.patient_id || activePatient.short_id || activePatient.id,
@@ -2208,7 +2212,12 @@
         vitals,
         labs,
         prediction: lastPredictiveResult,
-        simulation: sim,
+        simulation: {
+          ...sim,
+          fluidBolusMlKg: fluidBolus,
+          norepinephrine: norepi,
+          vasopressin: vaso ? 0.03 : 0
+        },
         alerts,
         activeTriggers,
         progressNote: activePatient.progress_note || ""
@@ -2484,7 +2493,7 @@
           <div class="ehr-meta-grid">
             <div class="ehr-meta-item">
               <span class="ehr-meta-label">Patient ID</span>
-              <span class="ehr-meta-val"><strong>${activePatient.id}</strong> (${activePatient.demographics.age}yo ${activePatient.demographics.gender})</span>
+              <span class="ehr-meta-val"><strong>${activePatient.patient_id || activePatient.short_id || activePatient.id}</strong> (${activePatient.demographics.age}yo ${activePatient.demographics.gender})</span>
             </div>
             <div class="ehr-meta-item">
               <span class="ehr-meta-label">Clinical Archetype</span>
@@ -2635,7 +2644,7 @@
           chatPill.style.color = "#b45309";
         } else {
           chatPill.textContent = "Rule RAG";
-          chatPill.title = "Ollama offline; Ask Clinical AI uses deterministic lexical retrieval over SSC-2021";
+          chatPill.title = "Ollama offline; Ask Clinical AI uses tri-signal hybrid retrieval (BM25 + 384-d cosine + triggers) over SSC-2021";
           chatPill.style.background = "rgba(15, 118, 110, 0.14)";
           chatPill.style.color = "#0f766e";
         }
@@ -3016,7 +3025,7 @@
       let note = `================================================================================\n`;
       note += `ICU SEPSIS CLINICAL CONSULTATION NOTE & EVIDENCE-BASED ORDERS\n`;
       note += `================================================================================\n`;
-      note += `PATIENT ID    : ${activePatient.id} (${activePatient.demographics.age}yo ${activePatient.demographics.gender})\n`;
+      note += `PATIENT ID    : ${activePatient.patient_id || activePatient.short_id || activePatient.id} (${activePatient.demographics.age}yo ${activePatient.demographics.gender})\n`;
       note += `ARCHETYPE     : ${activePatient.category}\n`;
       note += `ICU TIMELINE  : Hour ${record.hour} of ICU Stay\n`;
       note += `SEPSIS STATUS : ${status.status}\n`;

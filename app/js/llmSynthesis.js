@@ -559,8 +559,8 @@ ACTIVE PATIENT SNAPSHOT (Hour ${hour}):
 - Patient: ${patientId} (${age}yo ${gender} | ${category})
 - Sepsis-3 Classification: ${status}
 - Deterministic SOFA: ${sofa.total ?? 0} (Resp: ${sofa.resp ?? 0}, Coag: ${sofa.coag ?? 0}, Liver: ${sofa.liver ?? 0}, CV: ${sofa.cv ?? 0}, Renal: ${sofa.renal ?? 0})
-- Bedside Vitals: HR ${vitals.hr ?? "--"} bpm | MAP ${vitals.map ?? "--"} mmHg | SBP ${vitals.sbp ?? "--"} mmHg | SpO2 ${vitals.spo2 ?? "--"}% | Temp ${vitals.temp ?? "--"} C
-- Labs: Lactate ${labs.lactate_mmol_l ?? "Pending"} mmol/L | Creatinine ${labs.creatinine_mg_dl ?? "--"} mg/dL | Platelets ${labs.platelets_k_ul ?? "--"} k/uL | Bilirubin ${labs.bilirubin_mg_dl ?? "--"} mg/dL
+- Bedside Vitals: HR ${vitals.hr ?? "--"} bpm | MAP ${vitals.map ?? "--"} mmHg | SBP ${vitals.sbp ?? "--"} mmHg | SpO2 ${vitals.o2sat ?? vitals.spo2 ?? "--"}% | Temp ${vitals.temp_c ?? vitals.temp ?? "--"} C
+- Labs: Lactate ${labs.lactate_mmol_l ?? "Pending"} mmol/L | Creatinine ${labs.creatinine_mg_dl ?? "--"} mg/dL | Platelets ${labs.platelets_k_ul ?? "--"} k/uL | Bilirubin ${labs.bilirubin_total_mg_dl ?? labs.bilirubin_mg_dl ?? "--"} mg/dL
 - Tier 1 6h Predictive Risk Forecast: ${predLine}
 - Current "What-If" Simulation: ${simLine}
 - Active Proactive Safety Alerts:

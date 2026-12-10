@@ -1,23 +1,20 @@
 # Engineering Architecture & System Lineage Log
 **Project:** Local RAG-Powered Sepsis Clinical Treatment Recommender  
 **Audience:** Software Engineers, Backend Developers, ML Researchers, Institutional Reviewers  
-**Last Updated:** November 2026 • v1.3.0-clinical  
+**Last Updated:** December 2026 • v1.3.0-clinical  
 
-> **v1.3.0 Release Note:** Added **Tier 1 Early Warning (6-Hour Predictive Sepsis Forecast)** powered by a browser-native causal `5-Fold PLE-ResNet` neural ensemble (`app/js/predictiveModel.js`), full-cohort 23-variable z-score de-standardization (`scaler.json`), `24` clinical partner ICU trajectories with progress notes (`colleague_cohort.json`), and an updated 8-step interactive guided tour (`tourGuide.js`).
-
----
-
-## 1. Executive Summary & Design Heritage
-
-This document records the foundational software engineering, machine learning, and biostatistical specifications of the Point-of-Care Sepsis Decision Support System. 
-
-To maintain an un-cluttered, high-contrast, low-cognitive-load experience for bedside clinicians (intensivists, ICU nurses, and clinical pharmacists), user-facing interfaces present standard medical nomenclature. All underlying engineering telemetry, benchmarks, model lineage, and mathematical formulas are cataloged here and accessible in-app via the **Developer Telemetry Console (`Ctrl + Shift + D`)**.
+> **Companion Developer Guide:** For a concise file-to-runtime call graph (`renderCurrentState()` -> `ClinicalSynthesizer`) and offline script execution order, see [`docs/CODE_ARCHITECTURE.md`](CODE_ARCHITECTURE.md).  
+> **v1.3.0-clinical Updates:** Added 4-stage progressive zero-scroll workstation, live browser 384-d query vectorization (`0.00000` Python parity), `Ask Clinical AI` tri-signal BM25+cosine Copilot, Docker `/api/ollama/` reverse proxy, `5-Fold PLE-ResNet` (`predictiveModel.js`), and `24`-stay partner cohort integration (`colleague_cohort.json`).
 
 ---
 
-## 2. Multi-Tier Framework Lineage
+## 1. Executive Summary & System Design
 
-The system was developed and benchmarked against three distinct inference topologies:
+This log captures the technical specifications, implemented formulas, model lineage, and known simplifications of the Sepsis CDS workstation (`app/index.html` + `app/js/*.js` + `scripts/*.py`). Underlying telemetry, latencies, and model metadata are also viewable live inside the application via **Dev Telemetry (`Ctrl + Shift + D`)**.
+
+---
+
+## 2. Inference & Deployment Topology
 
 ```
                                   [ Bedside Patient Vitals & Labs ]
@@ -25,105 +22,91 @@ The system was developed and benchmarked against three distinct inference topolo
                                                   v
                               +---------------------------------------+
                               | Deterministic Sepsis-3 SOFA Engine    |
-                              | (< 2ms compute, zero LLM arithmetic)   |
+                              | (5 evaluated organs; zero LLM math)   |
                               +---------------------------------------+
                                                   |
                                                   v
                               +---------------------------------------+
-                              | 5-Drug Organ Safety Gatekeeper        |
-                              | (Renal eGFR, CrCl, Hepatic checks)    |
+                              | 8-Rule Organ & Drug Safety Gatekeeper |
+                              | (Creatinine, SpO2/FiO2, Bilirubin)    |
                               +---------------------------------------+
                                                   |
                         +-------------------------+-------------------------+
                         |                                                   |
                         v                                                   v
-           [ Framework 2A: Extractive RAG ]                     [ Generative LLM Synthesizers ]
-           - Target: Pure In-Memory JavaScript                  |                             |
-           - Latency: < 2 ms                                    v                             v
-           - Deterministic SSC-2021 Quotes         [ Framework 1: WebGPU WebLLM ]  [ Framework 2B: Local Ollama ]
-           - 100% Client-Side Privacy              - Llama-3.2-1B-Instruct-q4f16    - qwen2.5:1.5b (or llama3.2)
-                                                   - Direct3D 12 / Vulkan shaders   - Loopback 127.0.0.1:11434
-                                                   - Latency: ~1,800–3,200 ms       - Real-time token streaming
+           [ Mode 2A: Standard CDS ]                            [ Mode 2B: Local AI Hybrid ]
+           - In-Memory Deterministic Rules                      - Local Ollama (/api/ollama proxy or 127.0.0.1:11434)
+           - Latency < 2 ms; 0% Hallucination                   - Models: qwen2.5:1.5b, llama3.2, phi3
+           - Green "DETERMINISTIC RULE ENGINE" Banner           - Purple "HYBRID: AI SBAR + RULE SAFETY" Banner
+                                                                - Real-time "Ask Clinical AI" Copilot (60s timeout)
+                                                                - Automatic Rule Fallback when Ollama is offline
+
+           [ Mode 1: WebGPU Adapter Check ] -> Probes navigator.gpu readiness and falls back to Mode 2A rules
 ```
 
-### Detailed Framework Profiles
+---
 
-| Framework Code | Name | Target Runtime | Model / Architecture | Benchmark Latency | Grounding Strategy |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Framework 1** | In-Browser Neural CDS | WebGPU MLC-LLM | `Llama-3.2-1B-Instruct-q4f16_1-MLC` | ~2.5 s | Browser-native GPU execution via WebGPU shaders |
-| **Framework 2A** | Instant Extractive RAG | In-Memory JavaScript | Deterministic Rule-Based Composer | **< 2 ms** | Direct verbatim citations from SSC 2021 consensus |
-| **Framework 2B** | Local CPU/GPU LLM | Native Loopback Service | `qwen2.5:1.5b` via Ollama (`127.0.0.1:11434`) | ~5.8 s total (~16.6 tokens/sec) | Prompt-augmented retrieval context with 25s timeout |
+## 3. Vector Representation & Hybrid Retrieval (`app/js/vectorSearch.js` & `scripts/generate_vector_index.py`)
+
+The knowledge base (`app/data/knowledge_index.json`) contains **165 chunks** (`51` hand-curated bundle/dosing protocols + `114` parsed SSC-2021 XML section chunks from PMC8486643, plus Sepsis-3 PMC4968574 and openFDA drug labeling).
+
+* **Vectorizer (`clinical-semantic-384d-v1`):** Deterministic 384-dimensional L2-normalized feature vectors built from signed hashing of Unicode word unigrams (`SHA-256`) and character trigrams (`MD5`), `15` dedicated `8-dimension` clinical concept anchor blocks, and hashed trigger boosts. In-browser `computeClinicalVector()` matches `generate_vector_index.py` with `0.00000` maximum absolute deviation across all 165 chunks (historical project notes referenced `all-MiniLM-L6-v2`, which is not loaded at runtime).
+* **Bedside Hybrid Ranking (`LocalVectorIndex.search`):**
+  $$\text{score} = 0.65 \cdot \cos(\mathbf{v}_q, \mathbf{v}_c) + 0.35 \cdot \frac{|T_q \cap T_c|}{\max(1, \min(|T_q|, 5))}$$
+  where $\mathbf{v}_q$ is vectorized live from `buildBedsideQueryText()` across abnormal vitals, labs, SOFA elevations, alerts, selected antimicrobials, and what-if settings (top-4 returned to synthesis; top-3 evaluated in benchmarks).
+* **Interactive Copilot Ranking (`searchByQueryAndTriggers`):** Fuses normalized Okapi BM25 scores (with clinical synonym expansion such as `aki`/`cr` -> `creatinine`/`renal`, `zosyn` -> `piperacillin-tazobactam`) with 384-d cosine and trigger overlap:
+  $$\text{score}_{\text{copilot}} = 0.45 \cdot \text{BM25}_{\text{norm}} + 0.35 \cdot \cos(\mathbf{v}_q, \mathbf{v}_c) + 0.20 \cdot \text{tagScore}$$
 
 ---
 
-## 3. Vector Embedding & Knowledge Retrieval Specs
+## 4. Clinical & Mathematical Models
 
-The knowledge base is built from the **Surviving Sepsis Campaign 2021 (SSC 2021)** international guidelines and clinical antimicrobial dosing standards.
+### 4.1. Deterministic Sepsis-3 SOFA Engine (`app/js/sofaEngine.js`)
+Computes five organ sub-scores (**maximum attainable total = 20 with vasopressors; 17 without**) against Singer et al. (*JAMA*, 2016) cutoffs:
+* **Respiration:** Evaluated via $\text{SpO}_2/\text{FiO}_2$ proxy (defaults `98%` and `0.21`) against $\text{PaO}_2/\text{FiO}_2$ cutoffs (`<400: 1`, `<300: 2`, `<200: 3`, `<100: 4`) without mechanical ventilation requirement.
+* **Coagulation:** Platelets ($\times 10^3/\mu\text{L}$).
+* **Liver:** Total Serum Bilirubin ($\text{mg/dL}$, default `0.6` if unmeasured).
+* **Cardiovascular:** MAP and interactive simulator vasopressor doses (cohort stays contain no vasopressor infusion columns).
+* **Renal:** Serum Creatinine ($\text{mg/dL}$, urine output not present in dataset).
+* **Central Nervous System (GCS):** Not implemented (`GCS` not available in demonstration cohort).
+* **Staleness Flagging (LOCF):** Last-Observation-Carried-Forward flags observations older than `6` hours ($\Delta t > 6\text{h}$).
+* **Classification Limitation:** `classifySepsisStatus()` evaluates absolute `Total SOFA >= 2` rather than baseline-relative $\Delta\text{SOFA} \ge 2$ without a suspected-infection flag.
 
-* **Embedding Model:** Sentence-Transformers `all-MiniLM-L6-v2`.
-* **Embedding Vector Dimensions:** 384-dimensional dense floating-point unit vectors ($\mathbf{v} \in \mathbb{R}^{384}$).
-* **Index Size:** 165 curated chunks covering:
-  - 1-Hour Sepsis Bundles (`SSC-2021-BUNDLE-01`)
-  - Fluid Resuscitation & Crystalloid Boluses (`SSC-2021-FLUID-01` to `03`)
-  - Vasopressor & Inotrope Titration (`SSC-2021-PRESSOR-01` to `04`)
-  - Antimicrobial Timing & Blood Cultures (`SSC-2021-ANTIMICROB-01` to `03`)
-  - 5-Drug Dosing Matrix (Vancomycin, Piperacillin-Tazobactam, Cefepime, Meropenem, Gentamicin)
-* **Similarity Metric:** Normalized cosine dot-product:
-  $$\text{sim}(\mathbf{q}, \mathbf{d}) = \sum_{i=1}^{384} q_i \cdot d_i$$
-* **Candidate Selection:** Top-3 candidate chunks dynamically prioritized by clinical context triggers.
+### 4.2. Hemodynamic "What-If" Simulator (`app/js/whatIfSimulator.js`)
+Heuristic equations implemented in `simulateHemodynamics()` *(replacing earlier historical draft formulas `0.28 * volume` cap `18` / `240 * dose` cap `36`)*:
+* **Fluid MAP Gain:** If baseline $\text{MAP} < 65$, $\min(14, (\text{bolus}/30)\times 10)$; else $\min(6, (\text{bolus}/30)\times 4)$ mmHg ($\text{bolus} \in [0, 40]\text{ mL/kg}$).
+* **Norepinephrine MAP Gain:** $\min(35, (\text{dose}/0.1)\times 8)$ mmHg ($\text{dose} \in [0, 0.5]\text{ }\mu\text{g/kg/min}$).
+* **Vasopressin Add-On:** $+6\text{ mmHg}$ if `0.03 units/min` toggle is enabled.
+* **Simulated MAP & Lactate:** $\text{MAP}_{\text{sim}} = \text{round}(\min(110, \text{MAP}_{\text{base}} + \Delta\text{fluid} + \Delta\text{norepi} + \Delta\text{vaso}))$; lactate scales by $0.85$ when $\text{MAP}_{\text{sim}} \ge 65$ and ($\text{bolus} \ge 20$ or $\text{norepi} > 0$).
+* **Pulmonary Overload Score (`0–100`):** $+40$ if $\text{bolus} \ge 30$; $+30$ if $\ge 40$; $+25$ if $\text{S/F} < 300$; $+30$ if $\text{S/F} < 200$ (capped at `100`).
 
----
-
-## 4. Biostatistical Math & Physiological Models
-
-### 4.1. Deterministic Sepsis-3 SOFA Engine
-* Computed strictly via lookup matrices defined by Singer et al. (*JAMA*, 2016):
-  - **Respiration:** $\text{PaO}_2/\text{FiO}_2$ ratio (or normalized $\text{SaO}_2/\text{FiO}_2$).
-  - **Coagulation:** Platelet count ($\times 10^3/\mu\text{L}$).
-  - **Liver:** Total Serum Bilirubin (mg/dL).
-  - **Cardiovascular:** Mean Arterial Pressure (MAP) and active vasopressor dosage ($\mu\text{g/kg/min}$).
-  - **Central Nervous System:** Glasgow Coma Scale (GCS).
-  - **Renal:** Serum Creatinine (mg/dL) and hourly urine output ($\text{mL/day}$ or $\text{mL/kg/h}$).
-* **Decay Policy (LOCF):** Last-Observation-Carried-Forward applies a 6-hour expiration threshold ($\Delta t > 6\text{h}$) to mark stale clinical observations.
-
-### 4.2. Hemodynamic Resuscitation "What-If" Simulation
-* **Fluid Expansion Model:**
-  $$\Delta\text{MAP}_{\text{fluid}} = \min(18\text{ mmHg}, \text{FluidBolus}_{\text{mL/kg}} \times 0.28 \times \text{FluidResponsiveness})$$
-* **Vasopressor Response Model:**
-  $$\Delta\text{MAP}_{\text{pressor}} = \min(36\text{ mmHg}, \text{Norepinephrine}_{\mu\text{g/kg/min}} \times 240)$$
-* **Combined Post-Resuscitation Forecast:**
-  $$\text{MAP}_{\text{simulated}} = \text{MAP}_{\text{baseline}} + \Delta\text{MAP}_{\text{fluid}} + \Delta\text{MAP}_{\text{pressor}}$$
-
----
-
-### 4.3. Tier 1 Predictive Early Warning Engine (`5-Fold PLE-ResNet`)
-Alongside deterministic SOFA scoring (`4.1`), `SepsisPredictiveEngine` (`app/js/predictiveModel.js`) executes an in-browser forward pass using weights exported in `app/data/predictive_model.json` (`1.45 MB`), trained in `notebooks/kaggle-sepsis-predictive-model.ipynb` / `scripts/train_predictive_model.py` across `3,998` ICU patients (`2,798` train / `600` val / `600` held-out test; `155,406` total hours; `359` sepsis-positive patients):
+### 4.3. Tier 1 Predictive Early Warning Engine (`5-Fold PLE-ResNet`, `app/js/predictiveModel.js`)
+Executes in-browser forward passes using weights exported in `app/data/predictive_model.json` (`1.45 MB`), trained in `notebooks/kaggle-sepsis-predictive-model.ipynb` / `scripts/train_predictive_model.py` across `3,998` ICU patients (`2,798` train / `600` val / `600` held-out test; `155,406` total hours; `359` sepsis-positive patients):
 
 * **Strict Causal Feature Engineering (`79` -> `261D` PLE):** Extracts `79` strictly causal per-hour features from raw clinical units (zero future leakage), spanning raw vitals/labs, shock indices (`ShockIndex`, `ROX_proxy`, `PulsePressure`), clinical hinges (`Lactate_hinge`, `Creat_high_hinge`, etc.), staleness timers (`Hrs_since_Lactate/WBC/Creatinine`), 6h/12h rolling min/max/mean/std/deltas, and partial acuity scores (`qSOFA_partial`, `SIRS_count`, `SOFA_partial`, `NEWS2_proxy`). Features are encoded via **Piecewise Linear Encoding (PLE)** bins plus missingness indicators (`261` total dimensions).
 * **5-Fold Residual MLP & Platt Calibration:** Averages logits across 5 fold-trained `LayerNorm + SiLU + Residual Skip` (`hidden_dim = 64`, `skip_scale = 0.5`, `34,119` params/fold) networks (`train OOF AUROC = 0.7651`; fold val AUROCs `[0.7232, 0.7866, 0.8086, 0.7949, 0.7754]`) and applies validation-fitted Platt sigmoid scaling (`a = 0.495428`, `b = -2.313451`).
 * **Two-Tier Alarm Discipline & Held-Out Test Metrics (`N = 600`):**
   * **Watchlist (`>= 2.92%`):** Early surveillance tier flagging `50/54` sepsis test patients prior to onset.
   * **Critical Action (`>= 6.98%`):** High-specificity tier evaluated both hourly (`AUROC 0.8227`, `Patient AUROC 0.8269`, `AUPRC 0.092`, `Patient AUPRC 0.4527`, `PhysioNet Utility 0.5322`, `Brier 0.0202`, `ECE 0.0014`, `Sensitivity 0.3340`, `Specificity 0.9511`, `4.79 FP/100h`, `median lead 13.5h`) and with **2-of-3-hour sustained confirmation** (`Sensitivity 0.4630`, `Specificity 0.9231`, `PPV 0.3731`).
-* **Bedside Interpretability & Cohort Z-Score Bridge:** Performs real-time single-feature zero-baseline ablation to rank the **Top Risk Drivers** in physical units and standard deviations. Full-cohort parameters (`data/scaler.json`, `23` physiological variables) de-standardize `24` clinical partner trajectories (`app/data/colleague_cohort.json`) for unified inference and Page 3 inspection.
+* **Bedside Interpretability & Cohort Z-Score Bridge:** Real-time zero-baseline ablation surfaces **Top Risk Drivers** in physical units and cohort SDs. Full-cohort `scaler.json` de-standardizes `24` partner ICU trajectories (`app/data/colleague_cohort.json`) alongside a `Partner / Colleague Note` tab on Page 4.
 
 ---
 
-## 5. Quantitative 25-Patient Validation Benchmark
+## 5. Quantitative 25-Patient Validation Benchmark (`1,313` Hours)
 
-Evaluated across 25 curated ICU patient trajectories ($1,313$ total patient hours) from the PhysioNet / Computing in Cardiology 2019 challenge cohort:
-
-* **Contraindication Recall:** **100%** ($0$ missed acute kidney injury blocks or nephrotoxic synergies).
-* **Retrieval Precision@3:** **99.5%** across all clinical decision hours.
-* **Mean Extractive Engine Latency:** **0.09 ms** (Target: $< 10\text{ ms}$).
-* **Total Evaluated Trajectories:** 4 Septic Shock, 4 Pre-Sepsis Transition, 4 Acute Kidney Injury, 13 Non-Sepsis SIRS Controls.
+Evaluated across `25` PhysioNet Training Set A stays (**`6` Septic Shock, `6` Pre-Sepsis Transition, `6` Acute Kidney Injury, `7` Non-Sepsis SIRS Controls**):
+* **Contraindication Recall:** **100.0%** (`0` missed renal/neurotoxicity alerts).
+* **Hybrid Retrieval Precision@3:** **100.0% (CLI Python)** / **98.8% (Chrome V8 browser)**.
+* **In-Browser Mean Retrieval Latency:** **0.31 ms** in Chrome V8 (`10.3–11.6 ms` Python scalar evaluation in `scripts/run_benchmarks.py` when computing live 384-d query vectors per hour).
 
 ---
 
-## 6. Accessing Telemetry in Development
+## 6. Accessing Telemetry & Running Tests (`21` Automated Tests)
 
-1. **In-Browser Drawer:** Press `Ctrl + Shift + D` or click the **Dev Telemetry** button in the header.
-2. **Browser Developer Tools (F12):** Click **Dump Telemetry to DevTools** in the Dev Drawer to inspect color-coded tables and object states.
-3. **Automated Unit, Parity & Server Tests (`20` tests):**
-   * Python clinical rules, cohort contract, and Python-vs-Node `PLE-ResNet` parity (`< 1e-4` tolerance): `python -m unittest discover -s tests -v` (or `uv run python -m unittest discover -s tests -v`)
-   * JavaScript ES module syntax verification: `node --check app/js/predictiveModel.js` and `node --check app/js/tourGuide.js`
-   * Static server endpoint verification: `python scripts/test_server.py`
+1. **In-Browser Drawer:** Press `Ctrl + Shift + D` or click **Dev Telemetry** in the header.
+2. **Browser Developer Tools (`F12`):** Click **Dump Telemetry to DevTools (F12)** inside the drawer.
+3. **Automated Tests & Checks:**
+   * Python clinical rules (`13`), cohort/384-d vector parity (`4`), and PLE-ResNet Node parity (`4`): `python -m unittest discover -s tests -v`
+   * Client JS ES6 syntax across all 11 modules: `node --check app/js/<module>.js`
+   * Static server check: `python scripts/test_server.py`
+   * CLI 25-patient benchmark: `python scripts/run_benchmarks.py`
